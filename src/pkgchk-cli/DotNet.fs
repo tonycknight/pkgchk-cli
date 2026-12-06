@@ -199,7 +199,7 @@ module DotNetArgs =
     let scanOutdated = commandArgs false false true false
 
     let restoreArgs projectPath =
-        projectPath |> Io.fullPath |> sprintf "restore %s -nowarn:NU1510 -nowarn:NU1903"
+        projectPath |> Io.fullPath |> sprintf "restore %s -nowarn:NU1510 -nowarn:NU1903 --disable-build-servers"
 
     let scanArgs (context: DotNetScanContext) =
         let projPath = context.projectPath |> Io.fullPath
