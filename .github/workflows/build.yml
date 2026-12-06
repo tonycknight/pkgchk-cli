@@ -95,7 +95,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       VSTEST_CONNECTION_TIMEOUT: 300
-      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: 1
+      
     steps:
       - uses: actions/checkout@v7
 
