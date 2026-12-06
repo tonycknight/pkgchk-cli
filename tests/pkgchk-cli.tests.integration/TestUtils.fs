@@ -6,9 +6,6 @@ open FsUnit.Xunit
 open pkgchk.Combinators
 open Xunit
 
-[<assembly: CollectionBehavior(DisableTestParallelization = true)>]
-do ()
-
 [<AutoOpen>]
 module TestUtils =
 
