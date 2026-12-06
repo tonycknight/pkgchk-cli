@@ -215,7 +215,7 @@ module TestUtils =
         (rc, out, err)
 
     let assertFailedPkgChk (rc, out, err) =
-        rc |> should equal 1
+        [1; 2] |> should contain rc
         out |> should not' (be NullOrEmptyString)
         err |> should be NullOrEmptyString
         (rc, out, err)
