@@ -175,6 +175,16 @@ module Context =
 
         options |> applicationContext nuget settings
 
+    let wtfContext (nuget, settings: PackageWhyCommandSettings) =
+        let options =
+            { optionsContext settings with
+                fetchMetadata = false
+                includePackages = [| settings.PackageId |]
+                excludePackages = [| |]
+            }
+
+        options |> applicationContext nuget settings
+
     let applyConfig (context: OptionsContext) (config: ScanConfiguration) =
         let mutable result = context
 

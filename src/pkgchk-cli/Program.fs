@@ -41,8 +41,10 @@ module Program =
             |> ignore
 
             c.AddCommand<NugetLookupCommand>("lookup").WithDescription("Look up a package's details.")
-            |> ignore)
+            |> ignore
 
+            c.AddCommand<PackageWhyCommand>("wtf").WithDescription("Look up a package's dependency tree.")
+            |> ignore)
         try
             app.Run(argv)
         with ex ->

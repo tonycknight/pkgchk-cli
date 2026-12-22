@@ -235,3 +235,13 @@ type NugetLookupCommandSettings() =
     [<Description("Don't show the banner.")>]
     [<DefaultValue(false)>]
     member val NoBanner = false with get, set
+
+[<ExcludeFromCodeCoverage>]
+type PackageWhyCommandSettings() =
+    inherit PackageGithubCommandSettings()
+
+    [<CommandArgument(0, "[PACKAGE_ID]")>]
+    [<Description("The package's name.")>]
+    [<DefaultValue("")>]
+    member val PackageId = "" with get, set
+
