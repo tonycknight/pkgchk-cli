@@ -16,30 +16,64 @@ module DotNetParsingTests =
         use reader = new System.IO.StreamReader(f)
 
         let paths = reader.ReadToEnd() |> pkgchk.DotNetParsing.parsePackagePath
-        let targetPackage: pkgchk.PackageId =
-            {
-                packageId = "xunit.v3.runner.inproc.console"
-                packageVersion = "4.0.4"
-            }
-        let ancestry: pkgchk.PackageId list =
-            [
-                { packageId = "xunit.v3"; packageVersion = "4.0.4" }
-                { packageId = "xunit.v3.mtp-v2"; packageVersion = "4.0.4" }
-                { packageId = "xunit.v3.core.mtp-v2"; packageVersion = "4.0.4" }
-            ]
         let expected: pkgchk.PackagePath list =
             [
                 {
                     framework = "net10.0"
+                    projectPath = "pkgchk-cli"
+                    package = { packageId = "NuGet.Versioning"; packageVersion = "6.14.3" }
+                    inheritance =
+                        [
+                            { packageId = "Tk.Nuget"; packageVersion = "0.3.2" }
+                            { packageId = "NuGet.Protocol"; packageVersion = "6.14.3" }
+                            { packageId = "NuGet.Packaging"; packageVersion = "6.14.3" }
+                        ]
+                }
+                {
+                    framework = "net8.0"
+                    projectPath = "pkgchk-cli"
+                    package = { packageId = "NuGet.Versioning"; packageVersion = "6.14.3" }
+                    inheritance =
+                        [
+                            { packageId = "Tk.Nuget"; packageVersion = "0.3.2" }
+                            { packageId = "NuGet.Protocol"; packageVersion = "6.14.3" }
+                            { packageId = "NuGet.Packaging"; packageVersion = "6.14.3" }
+                        ]
+                }
+                {
+                    framework = "net9.0"
+                    projectPath = "pkgchk-cli"
+                    package = { packageId = "NuGet.Versioning"; packageVersion = "6.14.3" }
+                    inheritance =
+                        [
+                            { packageId = "Tk.Nuget"; packageVersion = "0.3.2" }
+                            { packageId = "NuGet.Protocol"; packageVersion = "6.14.3" }
+                            { packageId = "NuGet.Packaging"; packageVersion = "6.14.3" }
+                        ]
+                }
+                {
+                    framework = "net10.0"
                     projectPath = "pkgchk-cli.tests"
-                    package = targetPackage
-                    inheritance = ancestry
+                    package = { packageId = "NuGet.Versioning"; packageVersion = "6.14.3" }
+                    inheritance =
+                        [
+                            { packageId = "pkgchk-cli"; packageVersion = "" }
+                            { packageId = "Tk.Nuget"; packageVersion = "0.3.2" }
+                            { packageId = "NuGet.Protocol"; packageVersion = "6.14.3" }
+                            { packageId = "NuGet.Packaging"; packageVersion = "6.14.3" }
+                        ]
                 }
                 {
                     framework = "net10.0"
                     projectPath = "pkgchk-cli.tests.integration"
-                    package = targetPackage
-                    inheritance = ancestry
+                    package = { packageId = "NuGet.Versioning"; packageVersion = "6.14.3" }
+                    inheritance =
+                        [
+                            { packageId = "pkgchk-cli"; packageVersion = "" }
+                            { packageId = "Tk.Nuget"; packageVersion = "0.3.2" }
+                            { packageId = "NuGet.Protocol"; packageVersion = "6.14.3" }
+                            { packageId = "NuGet.Packaging"; packageVersion = "6.14.3" }
+                        ]
                 }
             ]
 

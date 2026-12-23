@@ -238,7 +238,6 @@ module Console =
                     
                 // colourise framework
                     
-                    
                 resultsByFramework
                     |> Seq.map (fun (framework, xs) -> 
                         let path = 

@@ -1,18 +1,29 @@
-Project 'pkgchk-cli' does not have a dependency on 'xunit.v3.runner.inproc.console'.
-Project 'pkgchk-cli.tests' has the following dependency graph(s) for
-'xunit.v3.runner.inproc.console':
+Project 'pkgchk-cli' has the following dependency graph(s) for 'Nuget.Versioning':
 
   [net10.0]
-  └── xunit.v3 (v4.0.4)
-      └── xunit.v3.mtp-v2 (v4.0.4)
-          └── xunit.v3.core.mtp-v2 (v4.0.4)
-              └── xunit.v3.runner.inproc.console (v4.0.4)
+  [net8.0]
+  [net9.0]
+  └── Tk.Nuget (v0.3.2)
+      └── NuGet.Protocol (v6.14.3)
+          └── NuGet.Packaging (v6.14.3)
+              └── NuGet.Versioning (v6.14.3)
+
+Project 'pkgchk-cli.tests' has the following dependency graph(s) for
+'Nuget.Versioning':
+
+  [net10.0]
+  └── pkgchk-cli
+      └── Tk.Nuget (v0.3.2)
+          └── NuGet.Protocol (v6.14.3)
+              └── NuGet.Packaging (v6.14.3)
+                  └── NuGet.Versioning (v6.14.3)
 
 Project 'pkgchk-cli.tests.integration' has the following dependency graph(s) for
-'xunit.v3.runner.inproc.console':
+'Nuget.Versioning':
 
   [net10.0]
-  └── xunit.v3 (v4.0.4)
-      └── xunit.v3.mtp-v2 (v4.0.4)
-          └── xunit.v3.core.mtp-v2 (v4.0.4)
-              └── xunit.v3.runner.inproc.console (v4.0.4)
+  └── pkgchk-cli
+      └── Tk.Nuget (v0.3.2)
+          └── NuGet.Protocol (v6.14.3)
+              └── NuGet.Packaging (v6.14.3)
+                  └── NuGet.Versioning (v6.14.3)
