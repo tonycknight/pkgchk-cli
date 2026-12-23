@@ -254,7 +254,7 @@ module Console =
                 
                 resultsByFramework
                     |> Seq.map (fun (framework, xs) -> 
-                        let framework = framework // TODO: colourise framework
+                        let framework = hitFramework framework
                         let paths = 
                             xs 
                             |> Seq.collect (path >> List.rev >> renderPath [])
