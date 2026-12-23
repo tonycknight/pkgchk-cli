@@ -11,70 +11,31 @@ module DotNetParsingTests =
         assembly.GetManifestResourceStream($"{nspace}.{filename}")
 
     [<Fact>]
-    let ``parsePackagePath for dependency paths`` () =
+    let ``parsePackagePath returns common roots for dependency paths`` () =
         use f = getFile "SampleNugetWhy.txt"
         use reader = new System.IO.StreamReader(f)
 
-        let paths = reader.ReadToEnd() |> pkgchk.DotNetParsing.parsePackagePath
-        let expected: pkgchk.PackagePath list =
+        let paths =
+            reader.ReadToEnd()
+            |> pkgchk.DotNetParsing.parsePackagePath
+            |> List.map (fun path ->
+                path.projectPath,
+                path.framework,
+                path.package.packageId,
+                path.inheritance |> List.map (fun package -> package.packageId))
+
+        let expected =
             [
-                {
-                    framework = "net10.0"
-                    projectPath = "pkgchk-cli"
-                    package = { packageId = "NuGet.Versioning"; packageVersion = "6.14.3" }
-                    inheritance =
-                        [
-                            { packageId = "Tk.Nuget"; packageVersion = "0.3.2" }
-                            { packageId = "NuGet.Protocol"; packageVersion = "6.14.3" }
-                            { packageId = "NuGet.Packaging"; packageVersion = "6.14.3" }
-                        ]
-                }
-                {
-                    framework = "net8.0"
-                    projectPath = "pkgchk-cli"
-                    package = { packageId = "NuGet.Versioning"; packageVersion = "6.14.3" }
-                    inheritance =
-                        [
-                            { packageId = "Tk.Nuget"; packageVersion = "0.3.2" }
-                            { packageId = "NuGet.Protocol"; packageVersion = "6.14.3" }
-                            { packageId = "NuGet.Packaging"; packageVersion = "6.14.3" }
-                        ]
-                }
-                {
-                    framework = "net9.0"
-                    projectPath = "pkgchk-cli"
-                    package = { packageId = "NuGet.Versioning"; packageVersion = "6.14.3" }
-                    inheritance =
-                        [
-                            { packageId = "Tk.Nuget"; packageVersion = "0.3.2" }
-                            { packageId = "NuGet.Protocol"; packageVersion = "6.14.3" }
-                            { packageId = "NuGet.Packaging"; packageVersion = "6.14.3" }
-                        ]
-                }
-                {
-                    framework = "net10.0"
-                    projectPath = "pkgchk-cli.tests"
-                    package = { packageId = "NuGet.Versioning"; packageVersion = "6.14.3" }
-                    inheritance =
-                        [
-                            { packageId = "pkgchk-cli"; packageVersion = "" }
-                            { packageId = "Tk.Nuget"; packageVersion = "0.3.2" }
-                            { packageId = "NuGet.Protocol"; packageVersion = "6.14.3" }
-                            { packageId = "NuGet.Packaging"; packageVersion = "6.14.3" }
-                        ]
-                }
-                {
-                    framework = "net10.0"
-                    projectPath = "pkgchk-cli.tests.integration"
-                    package = { packageId = "NuGet.Versioning"; packageVersion = "6.14.3" }
-                    inheritance =
-                        [
-                            { packageId = "pkgchk-cli"; packageVersion = "" }
-                            { packageId = "Tk.Nuget"; packageVersion = "0.3.2" }
-                            { packageId = "NuGet.Protocol"; packageVersion = "6.14.3" }
-                            { packageId = "NuGet.Packaging"; packageVersion = "6.14.3" }
-                        ]
-                }
+                for root in [ "FSharp.Core"; "FSharp.Data"; "FSharp.SystemTextJson" ] do
+                    for framework in [ "net10.0"; "net8.0"; "net9.0" ] do
+                        let ancestry = if root = "FSharp.Core" then [ "pkgchk-cli" ] else [ "pkgchk-cli"; root ]
+                        yield "pkgchk-cli", framework, "FSharp.Core", ancestry
+                for root in [ "FsCheck.Xunit.v3"; "FSharp.Core"; "FsUnit.xUnit"; "pkgchk-cli" ] do
+                    let ancestry = if root = "FSharp.Core" then [ "pkgchk-cli.tests" ] else [ "pkgchk-cli.tests"; root ]
+                    yield "pkgchk-cli.tests", "net10.0", "FSharp.Core", ancestry
+                for root in [ "FsCheck.Xunit.v3"; "FSharp.Core"; "FsUnit.xUnit"; "pkgchk-cli" ] do
+                    let ancestry = if root = "FSharp.Core" then [ "pkgchk-cli.tests.integration" ] else [ "pkgchk-cli.tests.integration"; root ]
+                    yield "pkgchk-cli.tests.integration", "net10.0", "FSharp.Core", ancestry
             ]
 
         paths |> should equal expected

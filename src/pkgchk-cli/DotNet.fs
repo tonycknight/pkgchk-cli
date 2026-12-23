@@ -21,53 +21,79 @@ module DotNetParsing =
     let parsePackagePath (output: string) : PackagePath list =
         let results = ResizeArray<PackagePath>()
         let nodes = ResizeArray<int * PackageId>()
+        let frameworks = ResizeArray<string>()
         let mutable projectPath = ""
-        let mutable framework = ""
+        let mutable targetPackageId = ""
         let mutable inDependencyGraph = false
 
         let flushNodes () =
-            if inDependencyGraph && framework <> "" && nodes.Count > 0 then
-                let path = ResizeArray<PackageId>()
+            if inDependencyGraph && frameworks.Count > 0 && nodes.Count > 0 then
                 let nodeArray = nodes.ToArray()
 
                 for index in 0 .. nodeArray.Length - 1 do
-                    let depth, package = nodeArray.[index]
-                    while path.Count > depth do
-                        path.RemoveAt(path.Count - 1)
-                    path.Add(package)
+                    let depth, rootPackage = nodeArray.[index]
 
-                    let hasChild =
-                        index + 1 < nodeArray.Length
-                        && fst nodeArray.[index + 1] > depth
+                    if depth = 0 then
+                        let subtreeEnd =
+                            [ index + 1 .. nodeArray.Length - 1 ]
+                            |> List.tryFind (fun childIndex -> fst nodeArray.[childIndex] = 0)
+                            |> Option.defaultValue nodeArray.Length
 
-                    if not hasChild then
-                        results.Add
-                            {
-                                framework = framework
-                                projectPath = projectPath
-                                package = package
-                                inheritance = path |> Seq.take (path.Count - 1) |> List.ofSeq
-                            }
+                        let targets =
+                            [ index .. subtreeEnd - 1 ]
+                            |> List.choose (fun nodeIndex ->
+                                let _, package = nodeArray.[nodeIndex]
+                                if String.Equals(package.packageId, targetPackageId, StringComparison.OrdinalIgnoreCase) then
+                                    Some package
+                                else
+                                    None)
+                            |> List.distinct
+
+                        for package in targets do
+                            let project = { packageId = projectPath; packageVersion = "" }
+                            let rootAncestry =
+                                if String.Equals(rootPackage.packageId, package.packageId, StringComparison.OrdinalIgnoreCase) then
+                                    [ project ]
+                                else
+                                    [ project; rootPackage ]
+
+                            for framework in frameworks do
+                                results.Add
+                                    {
+                                        framework = framework
+                                        projectPath = projectPath
+                                        package = package
+                                        inheritance = rootAncestry
+                                    }
 
             nodes.Clear()
 
         let projectPattern = System.Text.RegularExpressions.Regex("^Project '([^']+)'")
-        let packagePattern = System.Text.RegularExpressions.Regex("^\\s*(?:├──|└──)\\s+(.+?)\\s+\\(v([^)]+)\\)\\s*$")
+        let targetPattern = System.Text.RegularExpressions.Regex("for '([^']+)'", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        let wrappedTargetPattern = System.Text.RegularExpressions.Regex("^\\s*'([^']+)'\\s*:")
+        let packagePattern = System.Text.RegularExpressions.Regex("^[\\s│]*(?:├──|└──)\\s+(.+?)(?:\\s+\\(v([^)]+)\\))?\\s*$")
 
         for line in output.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries) do
             let projectMatch = projectPattern.Match(line)
 
             if projectMatch.Success then
                 flushNodes ()
+                frameworks.Clear()
                 projectPath <- projectMatch.Groups.[1].Value
-                framework <- ""
+                let targetMatch = targetPattern.Match(line)
+                targetPackageId <- if targetMatch.Success then targetMatch.Groups.[1].Value else ""
                 inDependencyGraph <- line.Contains("has the following dependency graph(s) for", StringComparison.Ordinal)
             elif inDependencyGraph then
                 let trimmed = line.Trim()
+                let wrappedTargetMatch = wrappedTargetPattern.Match(line)
+                if targetPackageId = "" && wrappedTargetMatch.Success then
+                    targetPackageId <- wrappedTargetMatch.Groups.[1].Value
 
                 if trimmed.StartsWith("[") && trimmed.EndsWith("]") then
-                    flushNodes ()
-                    framework <- trimmed.Substring(1, trimmed.Length - 2)
+                    if nodes.Count > 0 then
+                        flushNodes ()
+                        frameworks.Clear()
+                    frameworks.Add(trimmed.Substring(1, trimmed.Length - 2))
                 else
                     let packageMatch = packagePattern.Match(line)
                     if packageMatch.Success then
