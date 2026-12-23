@@ -235,17 +235,32 @@ module Console =
             |> Seq.collect (fun (project, results) ->
                 
                 let resultsByFramework = results |> Seq.groupBy (fun x -> x.framework)
+                
+                let path (p: PackagePath) =  [ p.package ] |> List.append p.inheritance
+
+                let rec renderPath result (path: PackageId list) =
+                    let renderPackage (package: PackageId) isHead isTail =
+                        match (isHead, isTail) with
+                        | (true,_) -> $"{package.packageId} {package.packageVersion}" |> cyan
+                        | (_,true) -> $"{package.packageId} {package.packageVersion}" |> yellow
+                        | _ -> $"{package.packageId} {package.packageVersion}"
+                        
+                    match path with
+                    | h::[] -> (renderPackage h (result = []) true ) :: result 
+                    | [] -> result
+                    | h::t -> 
+                        let result = renderPackage h (result = []) (t = []) :: result
+                        renderPath result t
                     
-                // colourise framework
-                    
+                // TODO: colourise framework                    
                 resultsByFramework
                     |> Seq.map (fun (framework, xs) -> 
-                        let path = 
+                                                    
+                        let paths = 
                             xs 
-                            |> Seq.collect (fun p -> p.inheritance)
-                            |> Seq.map (fun x -> $"{x.packageId} {x.packageVersion}") // TODO: colourise
-                            |> String.join Environment.NewLine
-                        [| colouriseProject project; framework; path |])                    
+                            |> Seq.collect (path >> List.rev >> renderPath [])
+                            |> String.join $"{Environment.NewLine}↳ "
+                        [| colouriseProject project; framework; paths |])                    
                 )
         
         innerRows |> Seq.iter (fun tr -> result.AddRow tr |> ignore)
