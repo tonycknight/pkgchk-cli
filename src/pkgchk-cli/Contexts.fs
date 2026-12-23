@@ -176,14 +176,20 @@ module Context =
         options |> applicationContext nuget settings
 
     let wtfContext (nuget, settings: PackageWhyCommandSettings) =
+        let ghSettings = new PackageGithubCommandSettings()
+        ghSettings.ProjectPath <- settings.ProjectPath
+        ghSettings.NoBanner <- settings.NoBanner
+        ghSettings.NoRestore <- settings.NoRestore
+        ghSettings.TraceLogging <- settings.TraceLogging
+
         let options =
-            { optionsContext settings with
+            { optionsContext ghSettings with
                 fetchMetadata = false
                 includePackages = [| settings.PackageId |]
                 excludePackages = [| |]
             }
 
-        options |> applicationContext nuget settings
+        options |> applicationContext nuget ghSettings
 
     let applyConfig (context: OptionsContext) (config: ScanConfiguration) =
         let mutable result = context
