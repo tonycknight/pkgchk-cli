@@ -37,6 +37,7 @@
     <EmbeddedResource Include="ScaSampleWithVulnerabilities.json" />
     <EmbeddedResource Include="ScaSampleEmpty.json" />
     <EmbeddedResource Include="PackageDependencyTreeSample.json" />
+    <EmbeddedResource Include="SampleNugetWhy.txt" />
     <Compile Include="TestDataGenerators.fs" />
     <Compile Include="ExceptionTest.fs" />
     <Compile Include="StringsTests.fs" />
@@ -52,6 +53,8 @@
     <Compile Include="GithubCommentTests.fs" />
     <Compile Include="GithubTests.fs" />
   </ItemGroup>
+
+  <ItemGroup />
 
   <ItemGroup>
     <PackageReference Include="FsCheck.Xunit.v3" Version="3.6.0" />

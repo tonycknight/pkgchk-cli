@@ -1,0 +1,18 @@
+Project 'pkgchk-cli' does not have a dependency on 'xunit.v3.runner.inproc.console'.
+Project 'pkgchk-cli.tests' has the following dependency graph(s) for
+'xunit.v3.runner.inproc.console':
+
+  [net10.0]
+  └── xunit.v3 (v4.0.4)
+      └── xunit.v3.mtp-v2 (v4.0.4)
+          └── xunit.v3.core.mtp-v2 (v4.0.4)
+              └── xunit.v3.runner.inproc.console (v4.0.4)
+
+Project 'pkgchk-cli.tests.integration' has the following dependency graph(s) for
+'xunit.v3.runner.inproc.console':
+
+  [net10.0]
+  └── xunit.v3 (v4.0.4)
+      └── xunit.v3.mtp-v2 (v4.0.4)
+          └── xunit.v3.core.mtp-v2 (v4.0.4)
+              └── xunit.v3.runner.inproc.console (v4.0.4)

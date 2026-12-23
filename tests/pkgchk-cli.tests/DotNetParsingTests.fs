@@ -10,6 +10,40 @@ module DotNetParsingTests =
         let nspace = assembly.GetExportedTypes().[0].Namespace
         assembly.GetManifestResourceStream($"{nspace}.{filename}")
 
+    [<Fact>]
+    let ``parsePackagePath for dependency paths`` () =
+        use f = getFile "SampleNugetWhy.txt"
+        use reader = new System.IO.StreamReader(f)
+
+        let paths = reader.ReadToEnd() |> pkgchk.DotNetParsing.parsePackagePath
+        let targetPackage: pkgchk.PackageId =
+            {
+                packageId = "xunit.v3.runner.inproc.console"
+                packageVersion = "4.0.4"
+            }
+        let ancestry: pkgchk.PackageId list =
+            [
+                { packageId = "xunit.v3"; packageVersion = "4.0.4" }
+                { packageId = "xunit.v3.mtp-v2"; packageVersion = "4.0.4" }
+                { packageId = "xunit.v3.core.mtp-v2"; packageVersion = "4.0.4" }
+            ]
+        let expected: pkgchk.PackagePath list =
+            [
+                {
+                    framework = "net10.0"
+                    projectPath = "pkgchk-cli.tests"
+                    package = targetPackage
+                    inheritance = ancestry
+                }
+                {
+                    framework = "net10.0"
+                    projectPath = "pkgchk-cli.tests.integration"
+                    package = targetPackage
+                    inheritance = ancestry
+                }
+            ]
+
+        paths |> should equal expected
 
     [<Theory>]
     [<InlineData(" ")>]

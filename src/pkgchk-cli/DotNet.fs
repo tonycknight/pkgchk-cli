@@ -19,9 +19,71 @@ type DotNetScanContext =
 
 module DotNetParsing =
     let parsePackagePath (output: string) : PackagePath list =
-        // TODO: in each, top most in the path list is first
-        []
-        
+        let results = ResizeArray<PackagePath>()
+        let nodes = ResizeArray<int * PackageId>()
+        let mutable projectPath = ""
+        let mutable framework = ""
+        let mutable inDependencyGraph = false
+
+        let flushNodes () =
+            if inDependencyGraph && framework <> "" && nodes.Count > 0 then
+                let path = ResizeArray<PackageId>()
+                let nodeArray = nodes.ToArray()
+
+                for index in 0 .. nodeArray.Length - 1 do
+                    let depth, package = nodeArray.[index]
+                    while path.Count > depth do
+                        path.RemoveAt(path.Count - 1)
+                    path.Add(package)
+
+                    let hasChild =
+                        index + 1 < nodeArray.Length
+                        && fst nodeArray.[index + 1] > depth
+
+                    if not hasChild then
+                        results.Add
+                            {
+                                framework = framework
+                                projectPath = projectPath
+                                package = package
+                                inheritance = path |> Seq.take (path.Count - 1) |> List.ofSeq
+                            }
+
+            nodes.Clear()
+
+        let projectPattern = System.Text.RegularExpressions.Regex("^Project '([^']+)'")
+        let packagePattern = System.Text.RegularExpressions.Regex("^\\s*(?:├──|└──)\\s+(.+?)\\s+\\(v([^)]+)\\)\\s*$")
+
+        for line in output.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries) do
+            let projectMatch = projectPattern.Match(line)
+
+            if projectMatch.Success then
+                flushNodes ()
+                projectPath <- projectMatch.Groups.[1].Value
+                framework <- ""
+                inDependencyGraph <- line.Contains("has the following dependency graph(s) for", StringComparison.Ordinal)
+            elif inDependencyGraph then
+                let trimmed = line.Trim()
+
+                if trimmed.StartsWith("[") && trimmed.EndsWith("]") then
+                    flushNodes ()
+                    framework <- trimmed.Substring(1, trimmed.Length - 2)
+                else
+                    let packageMatch = packagePattern.Match(line)
+                    if packageMatch.Success then
+                        let markerIndex = line.IndexOfAny([| '├'; '└' |])
+                        let depth = max 0 ((markerIndex - 2) / 4)
+                        nodes.Add(
+                            depth,
+                            {
+                                packageId = packageMatch.Groups.[1].Value
+                                packageVersion = packageMatch.Groups.[2].Value
+                            }
+                        )
+
+        flushNodes ()
+        results |> List.ofSeq
+
     let parseError (parseable: string) (ex: Exception) =
         match
             parseable.Split(Environment.NewLine)
