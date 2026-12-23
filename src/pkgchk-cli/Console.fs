@@ -221,6 +221,38 @@ module Console =
 
         table
 
+    let packageInheritenceTable (results: seq<PackagePath>) =
+                
+        let result =
+            table ()
+            |> tableColumn "Project"
+            |> tableColumn "Framework"
+            |> tableColumn "Package"
+
+        let innerRows =
+            results
+            |> Seq.groupBy (fun x -> x.projectPath)
+            |> Seq.collect (fun (project, results) ->
+                
+                let resultsByFramework = results |> Seq.groupBy (fun x -> x.framework)
+                    
+                // colourise framework
+                    
+                    
+                resultsByFramework
+                    |> Seq.map (fun (framework, xs) -> 
+                        let path = 
+                            xs 
+                            |> Seq.collect (fun p -> p.inheritance)
+                            |> Seq.map (fun x -> $"{x.packageId} {x.packageVersion}") // TODO: colourise
+                            |> String.join Environment.NewLine
+                        [| colouriseProject project; framework; path |])                    
+                )
+        
+        innerRows |> Seq.iter (fun tr -> result.AddRow tr |> ignore)
+        
+        result
+
     let vulnerabilityHeadlineTable hits =
         let table = table () |> tableColumn ""
 

@@ -10,22 +10,13 @@ open Tk.Nuget
 type PackageWhyCommand(nuget: INugetClient) =
     inherit AsyncCommand<PackageWhyCommandSettings>()
 
-    let genMarkdownReport (context: ApplicationContext, results: ApplicationScanResults, imageUri) =
-        results.hits |> Markdown.generateList // TODO: need a different report
-
-    let genReports (context: ApplicationContext, results: ApplicationScanResults, imageUri) =
-        let ctx =
-            {
-                ReportGenerationContext.app = context
-                results = results
-                reportName = "pkgchk-wtf"
-                imageUri = imageUri
-                genMarkdown = genMarkdownReport
-                genJson = ReportGeneration.jsonReport
-            }
-
-        ReportGeneration.reports ctx
-
+    let consoleTable (results: PackagePath list) =
+        seq {
+            match results with
+            | [] -> Console.noscanHeadlineTable ()
+            | hits -> Console.packageInheritenceTable hits            
+        }
+        
     let appContext (settings: PackageWhyCommandSettings) =
         let context = Context.wtfContext (nuget, settings)
 
@@ -53,7 +44,7 @@ type PackageWhyCommand(nuget: INugetClient) =
 
             Context.trace context |> ignore
 
-            // TODO: need to restore first, to ensure an assets file exists
+            // first restore to ensure an assets file
             match DotNet.restore context with
             | Choice2Of2 error -> return error |> CliCommands.returnError
             | _ ->
@@ -65,10 +56,11 @@ type PackageWhyCommand(nuget: INugetClient) =
                 if Seq.isEmpty errors |> not then
                     return errors |> String.joinLines |> CliCommands.returnError
                 else
-                    // TODO: run the command
-                    let r = DotNet.find context
-                    
-                    // TODO: render if no error
-
-                    return CliCommands.returnCode true
+                    return
+                        match DotNet.find context with
+                        | Choice2Of2 error -> 
+                            CliCommands.returnError error                            
+                        | Choice1Of2 results ->
+                            results |> consoleTable |> CliCommands.renderTables
+                            CliCommands.returnCode true                            
         }
