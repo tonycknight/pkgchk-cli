@@ -215,6 +215,11 @@ module DotNetArgs =
                 yield (scanOutdated projPath, DotNetParsing.parsePackageTree)
         |]
 
+    let findArgs (context: ApplicationContext) =
+        sprintf "nuget why %s %s" // TODO: --force-english-output causing trouble?
+            (Io.fullPath context.options.projectPath)
+            (Seq.head context.options.includePackages)
+
 module DotNet =
 
     let restore (context: ApplicationContext) =
@@ -245,6 +250,20 @@ module DotNet =
             | Choice1Of2 json -> parser json
             | Choice2Of2 x -> Choice2Of2 x)
 
+    let find (context: ApplicationContext) =
+        context.services.trace "Finding..."
+
+        let runProcParse run proc = 
+            proc
+            |> run
+            |> (function
+            | Choice2Of2 error -> Choice2Of2 error
+            | Choice1Of2 x -> Choice1Of2 x) // TODO: parse
+
+        DotNetArgs.findArgs context
+        |> Process.createProcess 
+        |> runProcParse (Process.run context.services.trace) 
+        
     let getErrors procResults =
         procResults
         |> Seq.map (function

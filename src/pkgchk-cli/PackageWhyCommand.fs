@@ -66,5 +66,8 @@ type PackageWhyCommand(nuget: INugetClient) =
                     return errors |> String.joinLines |> CliCommands.returnError
                 else
                     // TODO: 
+                    // TODO: run the command
+                    let r = DotNet.find context
+                    
                     return CliCommands.returnCode true
         }
