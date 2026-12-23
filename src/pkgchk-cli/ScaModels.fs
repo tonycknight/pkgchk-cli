@@ -89,6 +89,20 @@ type ApplicationScanResults =
         isGoodScan: bool
     }
 
+type PackageId = 
+    {
+        packageId: string
+        packageVersion: string        
+    }
+
+type PackagePath =
+    {
+        framework: string
+        projectPath: string
+        package: PackageId
+        inheritance: PackageId list
+    }
+
 type ReportFormat =
     | Markdown = 0
     | Json = 1
@@ -174,7 +188,7 @@ module ScaModels =
                     | _ -> Some metadata
             }
 
-        let rec scanPackages (result: Tk.Nuget.PackageMetadata list) hits =
+        let rec scanPackages (result: Tk.Nuget.PackageMetadata list) (hits: ScaHit list) =
             task {
                 return!
                     match hits with

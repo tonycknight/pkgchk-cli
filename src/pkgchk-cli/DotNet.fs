@@ -18,7 +18,10 @@ type DotNetScanContext =
     }
 
 module DotNetParsing =
-
+    let parsePackagePath (output: string) : PackagePath list =
+        // TODO: in each, top most in the path list is first
+        []
+        
     let parseError (parseable: string) (ex: Exception) =
         match
             parseable.Split(Environment.NewLine)
@@ -258,7 +261,7 @@ module DotNet =
             |> run
             |> (function
             | Choice2Of2 error -> Choice2Of2 error
-            | Choice1Of2 x -> Choice1Of2 x) // TODO: parse
+            | Choice1Of2 x -> x |> DotNetParsing.parsePackagePath |> Choice1Of2)
 
         DotNetArgs.findArgs context
         |> Process.createProcess 
