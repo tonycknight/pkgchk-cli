@@ -71,15 +71,15 @@ module Console =
             | Rendering.cornflowerblue -> Rendering.lightcornflowerblue
             | _ -> Rendering.cornflowerblue
 
-        fun (hit: ScaHit) ->
+        fun framework ->
             let t = last.[""]
             let mutable colour = snd t
 
-            if String.toLower hit.framework <> fst t then
+            if String.toLower framework <> fst t then
                 colour <- switchColour colour
-                last.[""] <- (String.toLower hit.framework, colour)
+                last.[""] <- (String.toLower framework, colour)
 
-            hit.framework |> markup colour
+            framework |> markup colour
 
     let vulnerabilitySummaryTitle hits =
         match hits with
@@ -105,9 +105,9 @@ module Console =
         | ScaHitKind.Vulnerability
         | ScaHitKind.Dependency
         | ScaHitKind.DependencyTransitive ->
-            $"{hitFramework hit} {nugetLinkPkgVsn hit.packageId hit.resolvedVersion |> markup Rendering.lightcyan}"
+            $"{hitFramework hit.framework} {nugetLinkPkgVsn hit.packageId hit.resolvedVersion |> markup Rendering.lightcyan}"
         | ScaHitKind.Deprecated ->
-            $"{hitFramework hit} {nugetLinkPkgVsn hit.packageId hit.resolvedVersion |> lightcyan}"
+            $"{hitFramework hit.framework} {nugetLinkPkgVsn hit.packageId hit.resolvedVersion |> lightcyan}"
         | x -> failwith $"Unrecognised value {x}"
         |> Seq.singleton
 
@@ -251,11 +251,10 @@ module Console =
                     | h::t -> 
                         let result = renderPackage h (result = []) (t = []) :: result
                         renderPath result t
-                    
-                // TODO: colourise framework                    
+                
                 resultsByFramework
                     |> Seq.map (fun (framework, xs) -> 
-                                                    
+                        let framework = framework // TODO: colourise framework
                         let paths = 
                             xs 
                             |> Seq.collect (path >> List.rev >> renderPath [])
