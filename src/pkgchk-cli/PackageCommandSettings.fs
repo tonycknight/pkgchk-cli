@@ -239,16 +239,16 @@ type NugetLookupCommandSettings() =
 [<ExcludeFromCodeCoverage>]
 type PackageWhyCommandSettings() =
     inherit CommandSettings()
-        
-    [<CommandArgument(0, "[SOLUTION|PROJECT]")>]
-    [<Description("The solution or project file to check.")>]
-    [<DefaultValue("")>]
-    member val ProjectPath = "" with get, set
-
-    [<CommandOption("-p|--package", IsHidden = false)>]
+    
+    [<CommandArgument(0, "[PACKAGE_NAME]")>]
     [<Description("The package's name.")>]
     [<DefaultValue("")>]
     member val PackageId = "" with get, set
+
+    [<CommandOption("-p|--project", IsHidden = false)>]
+    [<Description("The solution or project file to check.")>]
+    [<DefaultValue("")>]
+    member val ProjectPath = "" with get, set
 
     [<CommandOption("--trace")>]
     [<Description("Show detailed working and Nuget results.")>]
@@ -264,3 +264,9 @@ type PackageWhyCommandSettings() =
     [<Description("Don't show the banner.")>]
     [<DefaultValue(false)>]
     member val NoBanner = false with get, set
+
+    override this.Validate (): Spectre.Console.ValidationResult = 
+        if System.String.IsNullOrWhiteSpace(this.PackageId) then
+            Spectre.Console.ValidationResult.Error("A Package ID is required.")
+        else
+            base.Validate()
