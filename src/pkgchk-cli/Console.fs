@@ -221,7 +221,7 @@ module Console =
 
         table
 
-    let packageInheritenceTable (results: seq<PackagePath>) =
+    let packageInheritenceTable (full: bool) (results: seq<PackagePath>) =
                 
         let result =
             table ()
@@ -258,7 +258,7 @@ module Console =
                         let paths = 
                             xs 
                             |> Seq.collect (path >> List.rev >> renderPath [])
-                            |> String.join $"{Environment.NewLine}↳ "
+                            |> String.join $"{Environment.NewLine}↳ " // TODO: these need rationalising for multiple dependency trees
                         [| colouriseProject project; framework; paths |])                    
                 )
         

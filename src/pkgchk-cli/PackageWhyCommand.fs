@@ -14,7 +14,7 @@ type PackageWhyCommand(nuget: INugetClient) =
         seq {
             match results with
             | [] -> Console.noscanHeadlineTable ()
-            | hits -> Console.packageInheritenceTable hits            
+            | hits -> hits |> Console.packageInheritenceTable false
         }
         
     let appContext (settings: PackageWhyCommandSettings) =
@@ -38,7 +38,7 @@ type PackageWhyCommand(nuget: INugetClient) =
     override _.ExecuteAsync(context, settings, cancellationToken) = 
         task {
             let context = appContext settings
-
+            
             if context.options.suppressBanner |> not then
                 CliCommands.renderBanner nuget
 
