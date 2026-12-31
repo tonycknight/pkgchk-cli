@@ -221,8 +221,46 @@ module Console =
 
         table
 
+    let renderPath (fullPaths: bool) (paths: PackageId list list) =
+        let renderPackage (package: PackageId) isHead isTail =
+            match (isHead, isTail) with
+            | (true, _) -> $"{package.packageId} {package.packageVersion}" |> cyan
+            | (_, true) -> $"{package.packageId} {package.packageVersion}" |> yellow
+            | _ -> $"{package.packageId} {package.packageVersion}"
+
+        let rec renderLevel prefix isRoot (paths: PackageId list list) =
+            let packages = paths |> List.choose List.tryHead |> List.distinct
+
+            packages
+            |> List.mapi (fun index package ->
+                let isLastSibling = index = packages.Length - 1
+                let matchingPaths =
+                    paths
+                    |> List.choose (function
+                        | head :: tail when head = package -> Some tail
+                        | _ -> None)
+                let hasChildren = matchingPaths |> List.exists (List.isEmpty >> not)
+                let connector =
+                    if isRoot then ""
+                    elif isLastSibling then "└── "
+                    else "├── "
+                let line = prefix + connector + renderPackage package isRoot (not hasChildren)
+
+                if fullPaths && hasChildren then
+                    let childPrefix =
+                        prefix
+                        + if isRoot then ""
+                          elif isLastSibling then "    "
+                          else "│   "
+                    line :: renderLevel childPrefix false matchingPaths
+                else
+                    [ line ])
+            |> List.concat
+
+        paths |> List.distinct |> renderLevel "" true
+
     let packageInheritenceTable (fullPaths: bool) (results: seq<PackagePath>) =
-                
+
         let result =
             table ()
             |> tableColumn "Project"
@@ -236,40 +274,12 @@ module Console =
                 
                 let resultsByFramework = results |> Seq.groupBy (fun x -> x.framework)
                 
-                let path (p: PackagePath) =  [ p.package ] |> List.append p.inheritance
+                let path (p: PackagePath) = p.package :: List.rev p.inheritance
 
-                let rec renderPath result (path: PackageId list) =
-                    let renderPackage (package: PackageId) isHead isTail =
-                        match (isHead, isTail) with
-                        | (true,_) -> $"{package.packageId} {package.packageVersion}" |> cyan
-                        | (_,true) -> $"{package.packageId} {package.packageVersion}" |> yellow
-                        | _ -> $"{package.packageId} {package.packageVersion}"
-
-                    match (fullPaths, path) with
-                    | (_,h::[]) -> (renderPackage h (result = []) true ) :: result 
-                    | (_,[]) -> result
-                    | (true, h::t) -> 
-                        let result = renderPackage h (result = []) (t = []) :: result
-                        renderPath result t
-                    | (false,h::t) -> 
-                        let result = 
-                            if result = [] then                                
-                                renderPackage h true (t = []) :: result
-                            else    
-                                result
-                        
-                        renderPath result t
-
-                resultsByFramework                    
-                    |> Seq.map (fun (framework, xs) -> 
+                resultsByFramework
+                    |> Seq.map (fun (framework, xs) ->
                         let framework = hitFramework framework
-                        let paths = 
-                            xs |> Seq.collect (path  >> List.rev >> renderPath [])
-                                                        
-                        let paths = 
-                            if not fullPaths then Seq.distinct paths
-                            else paths
-
+                        let paths = xs |> Seq.map path |> List.ofSeq |> renderPath fullPaths
                         let pathLine = paths |> String.join $"{Environment.NewLine}"
                         [| colouriseProject project; framework; pathLine |])
                 )

@@ -66,6 +66,35 @@ module ConsoleTests =
         t2.Columns.Count |> should equal 1
         t2 |> should equal t
 
+    [<Fact>]
+    let ``renderPath merges common intermediaries and puts target before project tails`` () =
+        let package packageId packageVersion: pkgchk.PackageId =
+            { packageId = packageId; packageVersion = packageVersion }
+
+        let target = package "FSharp.Core" "10.1.405"
+        let project = package "app" ""
+        let shared = package "Shared.Dependency" "1.0.0"
+        let first = package "First.Leaf" "1.0.0"
+        let second = package "Second.Leaf" "2.0.0"
+        let paths =
+            [
+                [ target; shared; first; project ]
+                [ target; shared; second; project ]
+            ]
+
+        let rendered = pkgchk.Console.renderPath true paths
+        let text = rendered |> pkgchk.String.joinLines
+
+        text.IndexOf("FSharp.Core") |> should be (lessThan (text.IndexOf("Shared.Dependency")))
+        text.IndexOf("Shared.Dependency") |> should be (lessThan (text.IndexOf("First.Leaf")))
+        text.IndexOf("First.Leaf") |> should be (lessThan (text.IndexOf("app")))
+        text |> should haveSubstring "Second.Leaf"
+        text |> should haveSubstring "├──"
+        text |> should haveSubstring "└──"
+        text.Split([| "Shared.Dependency" |], System.StringSplitOptions.None).Length - 1
+        |> should equal 1
+        rendered |> List.last |> should haveSubstring "app"
+
     [<Property(Arbitrary = [| typeof<AlphaNumericString> |], Verbose = true)>]
     let ``hitSummaryRow yields non-empty values`` (value: pkgchk.ScaHitSummary) =
         let result = pkgchk.Console.hitSummaryRow value
