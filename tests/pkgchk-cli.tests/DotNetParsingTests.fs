@@ -89,6 +89,76 @@ module DotNetParsingTests =
                 [ "TestProject.Tests.Integration"; "xunit.v3"; "xunit.v3.mtp-v2" ]
             ]
 
+    [<Fact>]
+    let ``parsePackagePath joins wrapped package names`` () =
+        let output =
+            """Project 'Unit' has the following dependency graph(s) for 'xunit.v3.assert':
+
+  [net10.0]
+  └── xunit.v3@4.0.4 (>= 4.0.4)
+      └── xunit.v3.mtp-
+          v2@4.0.4 (= 4.0.4)
+          └── xunit.v3.ass
+              ert@4.0.4 (= 4.0.4)"""
+
+        let paths = pkgchk.DotNetParsing.parsePackagePath output
+
+        paths
+        |> List.map (fun path ->
+            path.projectPath,
+            path.package.packageId,
+            path.package.packageVersion,
+            path.inheritance |> List.map (fun package -> package.packageId))
+        |> should equal
+            [
+                "Unit",
+                "xunit.v3.assert",
+                "4.0.4",
+                [ "Unit"; "xunit.v3"; "xunit.v3.mtp-v2" ]
+            ]
+
+    [<Fact>]
+    let ``parsePackagePath joins wrapped project dependency header`` () =
+        let output =
+            """Project 'Unit' has the following dependency
+    graph(s) for 'xunit.v3.assert':
+
+  [net10.0]
+  └── xunit.v3@4.0.4 (>= 4.0.4)
+      └── xunit.v3.mtp-v2@4.0.4 (= 4.0.4)
+          └── xunit.v3.assert@4.0.4 (= 4.0.4)"""
+
+        let paths = pkgchk.DotNetParsing.parsePackagePath output
+
+        paths
+        |> List.map (fun path ->
+            path.projectPath,
+            path.package.packageId,
+            path.package.packageVersion,
+            path.inheritance |> List.map (fun package -> package.packageId))
+        |> should equal
+            [
+                "Unit",
+                "xunit.v3.assert",
+                "4.0.4",
+                [ "Unit"; "xunit.v3"; "xunit.v3.mtp-v2" ]
+            ]
+
+    [<Fact>]
+    let ``parsePackagePath joins wrapped project header with leading whitespace`` () =
+        let output =
+            """Project 'Unit' has the following dependency
+      graph(s) for 'xunit.v3.assert':
+
+  [net10.0]
+  └── xunit.v3@4.0.4 (>= 4.0.4)
+      └── xunit.v3.mtp-v2@4.0.4 (= 4.0.4)
+          └── xunit.v3.assert@4.0.4 (= 4.0.4)"""
+
+        let paths = pkgchk.DotNetParsing.parsePackagePath output
+
+        paths |> List.map (fun path -> path.projectPath, path.package.packageId) |> should equal [ "Unit", "xunit.v3.assert" ]
+
     [<Theory>]
     [<InlineData(" ")>]
     [<InlineData("ABC")>]

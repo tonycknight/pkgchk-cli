@@ -90,8 +90,65 @@ module DotNetParsing =
                 "^[\\s│]*(?:├──|└──)\\s+([^@]+?)(?:@([^\\s(]+)(?:\\s+\\([^)]*\\))?|\\s+\\(v([^)]+)\\))?\\s*$"
             )
 
-        let lines = output.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries) 
-        for line in lines do
+        let sourceLines = output.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries)
+        let headerNormalizedLines = ResizeArray<string>()
+        let mutable sourceLineIndex = 0
+
+        while sourceLineIndex < sourceLines.Length do
+            let line = sourceLines.[sourceLineIndex]
+            let isWrappedProjectHeader =
+                line.TrimEnd().EndsWith("has the following dependency", StringComparison.Ordinal)
+
+            if
+                isWrappedProjectHeader
+                && sourceLineIndex + 1 < sourceLines.Length
+                && sourceLines.[sourceLineIndex + 1].TrimStart().StartsWith("graph(s) for", StringComparison.Ordinal)
+            then
+                headerNormalizedLines.Add(line.TrimEnd() + " " + sourceLines.[sourceLineIndex + 1].Trim())
+                sourceLineIndex <- sourceLineIndex + 2
+            else
+                headerNormalizedLines.Add(line)
+                sourceLineIndex <- sourceLineIndex + 1
+
+        let normalizedLines = ResizeArray<string>()
+        let mutable pendingPackageLine: string option = None
+
+        let flushPendingPackageLine () =
+            match pendingPackageLine with
+            | Some line -> normalizedLines.Add(line)
+            | None -> ()
+
+            pendingPackageLine <- None
+
+        for line in headerNormalizedLines do
+            let trimmed = line.Trim()
+            let isPackageLine = packagePattern.IsMatch(line)
+            let isStructuralLine =
+                projectPattern.IsMatch(line)
+                || wrappedTargetPattern.IsMatch(line)
+                || (trimmed.StartsWith("[") && trimmed.EndsWith("]"))
+
+            if isPackageLine then
+                flushPendingPackageLine ()
+                pendingPackageLine <- Some line
+            elif
+                pendingPackageLine.IsSome
+                && not isStructuralLine
+                && line.Length > 0
+                && (Char.IsWhiteSpace(line.[0]) || line.[0] = '│')
+            then
+                let continuation = System.Text.RegularExpressions.Regex.Replace(line, "^[\\s│]+", "")
+
+                if continuation <> "" then
+                    let separator = if continuation.StartsWith("(") then " " else ""
+                    pendingPackageLine <- Some(pendingPackageLine.Value + separator + continuation)
+            else
+                flushPendingPackageLine ()
+                normalizedLines.Add(line)
+
+        flushPendingPackageLine ()
+
+        for line in normalizedLines do
             let projectMatch = projectPattern.Match(line)
 
             if projectMatch.Success then
