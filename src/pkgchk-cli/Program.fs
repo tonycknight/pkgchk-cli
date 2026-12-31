@@ -43,7 +43,7 @@ module Program =
             c.AddCommand<NugetLookupCommand>("lookup").WithDescription("Look up a package's details.")
             |> ignore
 
-            c.AddCommand<PackageWhyCommand>("wtf").WithDescription("Where to find a package in dependency trees.")
+            c.AddCommand<PackageWhyCommand>("wtf").WithDescription("EXPERIMENTAL: Where to find a package in dependency trees.")
             |> ignore)
 
         try
