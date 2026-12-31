@@ -29,60 +29,48 @@ module DotNetParsing =
         let flushNodes () =
             if inDependencyGraph && frameworks.Count > 0 && nodes.Count > 0 then
                 let nodeArray = nodes.ToArray()
+                let project =
+                    {
+                        packageId = projectPath
+                        packageVersion = ""
+                    }
 
-                for index in 0 .. nodeArray.Length - 1 do
-                    let depth, rootPackage = nodeArray.[index]
-
-                    if depth = 0 then
+                for rootIndex in 0 .. nodeArray.Length - 1 do
+                    if fst nodeArray.[rootIndex] = 0 then
                         let subtreeEnd =
-                            [ index + 1 .. nodeArray.Length - 1 ]
+                            [ rootIndex + 1 .. nodeArray.Length - 1 ]
                             |> List.tryFind (fun childIndex -> fst nodeArray.[childIndex] = 0)
                             |> Option.defaultValue nodeArray.Length
 
-                        let targets =
-                            [ index .. subtreeEnd - 1 ]
-                            |> List.choose (fun nodeIndex ->
-                                let _, package = nodeArray.[nodeIndex]
+                        let ancestry = ResizeArray<PackageId>()
+                        let targets = ResizeArray<PackageId>()
 
-                                if
-                                    String.Equals(
-                                        package.packageId,
-                                        targetPackageId,
-                                        StringComparison.OrdinalIgnoreCase
-                                    )
-                                then
-                                    Some package
-                                else
-                                    None)
-                            |> List.distinct
+                        for nodeIndex in rootIndex .. subtreeEnd - 1 do
+                            let depth, package = nodeArray.[nodeIndex]
 
-                        for package in targets do
-                            let project =
-                                {
-                                    packageId = projectPath
-                                    packageVersion = ""
-                                }
+                            while ancestry.Count > depth do
+                                ancestry.RemoveAt(ancestry.Count - 1)
 
-                            let rootAncestry =
-                                if
-                                    String.Equals(
-                                        rootPackage.packageId,
-                                        package.packageId,
-                                        StringComparison.OrdinalIgnoreCase
-                                    )
-                                then
-                                    [ project ]
-                                else
-                                    [ project; rootPackage ]
+                            if
+                                String.Equals(
+                                    package.packageId,
+                                    targetPackageId,
+                                    StringComparison.OrdinalIgnoreCase
+                                )
+                                && not (targets.Contains(package))
+                            then
+                                targets.Add(package)
 
-                            for framework in frameworks do
-                                results.Add
-                                    {
-                                        framework = framework
-                                        projectPath = projectPath
-                                        package = package
-                                        inheritance = rootAncestry
-                                    }
+                                for framework in frameworks do
+                                    results.Add
+                                        {
+                                            framework = framework
+                                            projectPath = projectPath
+                                            package = package
+                                            inheritance = project :: List.ofSeq ancestry
+                                        }
+
+                            ancestry.Add(package)
 
             nodes.Clear()
 
@@ -98,9 +86,12 @@ module DotNetParsing =
             System.Text.RegularExpressions.Regex("^\\s*'([^']+)'\\s*:")
 
         let packagePattern =
-            System.Text.RegularExpressions.Regex("^[\\s│]*(?:├──|└──)\\s+(.+?)(?:\\s+\\(v([^)]+)\\))?\\s*$")
+            System.Text.RegularExpressions.Regex(
+                "^[\\s│]*(?:├──|└──)\\s+([^@]+?)(?:@([^\\s(]+)(?:\\s+\\([^)]*\\))?|\\s+\\(v([^)]+)\\))?\\s*$"
+            )
 
-        for line in output.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries) do
+        let lines = output.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries) 
+        for line in lines do
             let projectMatch = projectPattern.Match(line)
 
             if projectMatch.Success then
@@ -137,11 +128,17 @@ module DotNetParsing =
                         let markerIndex = line.IndexOfAny([| '├'; '└' |])
                         let depth = max 0 ((markerIndex - 2) / 4)
 
+                        let version =
+                            if packageMatch.Groups.[2].Success then
+                                packageMatch.Groups.[2].Value
+                            else
+                                packageMatch.Groups.[3].Value
+
                         nodes.Add(
                             depth,
                             {
                                 packageId = packageMatch.Groups.[1].Value
-                                packageVersion = packageMatch.Groups.[2].Value
+                                packageVersion = version
                             }
                         )
 

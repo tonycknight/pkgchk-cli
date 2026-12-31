@@ -38,6 +38,7 @@
     <EmbeddedResource Include="ScaSampleEmpty.json" />
     <EmbeddedResource Include="PackageDependencyTreeSample.json" />
     <EmbeddedResource Include="SampleNugetWhy.txt" />
+    <EmbeddedResource Include="SampleNugetWhy2.txt" />
     <Compile Include="TestDataGenerators.fs" />
     <Compile Include="ExceptionTest.fs" />
     <Compile Include="StringsTests.fs" />
