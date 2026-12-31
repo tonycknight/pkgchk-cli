@@ -89,10 +89,10 @@ type ApplicationScanResults =
         isGoodScan: bool
     }
 
-type PackageId = 
+type PackageId =
     {
         packageId: string
-        packageVersion: string        
+        packageVersion: string
     }
 
 type PackagePath =

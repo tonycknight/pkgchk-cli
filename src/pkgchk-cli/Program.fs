@@ -45,6 +45,7 @@ module Program =
 
             c.AddCommand<PackageWhyCommand>("wtf").WithDescription("Where to find a package in dependency trees.")
             |> ignore)
+
         try
             app.Run(argv)
         with ex ->

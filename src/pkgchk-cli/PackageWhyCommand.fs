@@ -16,7 +16,7 @@ type PackageWhyCommand(nuget: INugetClient) =
             | [] -> Console.noscanHeadlineTable ()
             | hits -> hits |> Console.packageInheritenceTable
         }
-        
+
     let appContext (settings: PackageWhyCommandSettings) =
         let context = Context.wtfContext (nuget, settings)
 
@@ -35,10 +35,10 @@ type PackageWhyCommand(nuget: INugetClient) =
             includeOutdated = false
         }
 
-    override _.ExecuteAsync(context, settings, cancellationToken) = 
+    override _.ExecuteAsync(context, settings, cancellationToken) =
         task {
             let context = appContext settings
-            
+
             if context.options.suppressBanner |> not then
                 CliCommands.renderBanner nuget
 
@@ -47,12 +47,11 @@ type PackageWhyCommand(nuget: INugetClient) =
             // first restore to ensure an assets file
             match DotNet.restore context with
             | Choice2Of2 error -> return error |> CliCommands.returnError
-            | _ ->                
+            | _ ->
                 return
                     match DotNet.find context with
-                    | Choice2Of2 error -> 
-                        CliCommands.returnError error                            
+                    | Choice2Of2 error -> CliCommands.returnError error
                     | Choice1Of2 results ->
                         results |> consoleTable settings |> CliCommands.renderTables
-                        CliCommands.returnCode true                            
+                        CliCommands.returnCode true
         }

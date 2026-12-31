@@ -234,16 +234,20 @@ module Console =
             packages
             |> List.mapi (fun index package ->
                 let isLastSibling = index = packages.Length - 1
+
                 let matchingPaths =
                     paths
                     |> List.choose (function
                         | head :: tail when head = package -> Some tail
                         | _ -> None)
+
                 let hasChildren = matchingPaths |> List.exists (List.isEmpty >> not)
+
                 let connector =
                     if isRoot then ""
                     elif isLastSibling then "└── "
                     else "├── "
+
                 let line = prefix + connector + renderPackage package isRoot (not hasChildren)
 
                 if hasChildren then
@@ -252,6 +256,7 @@ module Console =
                         + if isRoot then ""
                           elif isLastSibling then "    "
                           else "│   "
+
                     line :: renderLevel childPrefix false matchingPaths
                 else
                     [ line ])
@@ -271,21 +276,20 @@ module Console =
             results
             |> Seq.groupBy (fun x -> x.projectPath)
             |> Seq.collect (fun (project, results) ->
-                
+
                 let resultsByFramework = results |> Seq.groupBy (fun x -> x.framework)
-                
+
                 let path (p: PackagePath) = p.package :: List.rev p.inheritance
 
                 resultsByFramework
-                    |> Seq.map (fun (framework, xs) ->
-                        let framework = hitFramework framework
-                        let paths = xs |> Seq.map path |> List.ofSeq |> renderPath
-                        let pathLine = paths |> String.join $"{Environment.NewLine}"
-                        [| colouriseProject project; framework; pathLine |])
-                )
-        
+                |> Seq.map (fun (framework, xs) ->
+                    let framework = hitFramework framework
+                    let paths = xs |> Seq.map path |> List.ofSeq |> renderPath
+                    let pathLine = paths |> String.join $"{Environment.NewLine}"
+                    [| colouriseProject project; framework; pathLine |]))
+
         innerRows |> Seq.iter (fun tr -> result.AddRow tr |> ignore)
-        
+
         result
 
     let vulnerabilityHeadlineTable hits =

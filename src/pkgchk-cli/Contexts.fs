@@ -186,7 +186,7 @@ module Context =
             { optionsContext ghSettings with
                 fetchMetadata = false
                 includePackages = [| settings.PackageId |]
-                excludePackages = [| |]
+                excludePackages = [||]
             }
 
         options |> applicationContext nuget ghSettings

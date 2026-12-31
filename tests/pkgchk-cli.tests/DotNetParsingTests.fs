@@ -28,13 +28,28 @@ module DotNetParsingTests =
             [
                 for root in [ "FSharp.Core"; "FSharp.Data"; "FSharp.SystemTextJson" ] do
                     for framework in [ "net10.0"; "net8.0"; "net9.0" ] do
-                        let ancestry = if root = "FSharp.Core" then [ "pkgchk-cli" ] else [ "pkgchk-cli"; root ]
+                        let ancestry =
+                            if root = "FSharp.Core" then
+                                [ "pkgchk-cli" ]
+                            else
+                                [ "pkgchk-cli"; root ]
+
                         yield "pkgchk-cli", framework, "FSharp.Core", ancestry
                 for root in [ "FsCheck.Xunit.v3"; "FSharp.Core"; "FsUnit.xUnit"; "pkgchk-cli" ] do
-                    let ancestry = if root = "FSharp.Core" then [ "pkgchk-cli.tests" ] else [ "pkgchk-cli.tests"; root ]
+                    let ancestry =
+                        if root = "FSharp.Core" then
+                            [ "pkgchk-cli.tests" ]
+                        else
+                            [ "pkgchk-cli.tests"; root ]
+
                     yield "pkgchk-cli.tests", "net10.0", "FSharp.Core", ancestry
                 for root in [ "FsCheck.Xunit.v3"; "FSharp.Core"; "FsUnit.xUnit"; "pkgchk-cli" ] do
-                    let ancestry = if root = "FSharp.Core" then [ "pkgchk-cli.tests.integration" ] else [ "pkgchk-cli.tests.integration"; root ]
+                    let ancestry =
+                        if root = "FSharp.Core" then
+                            [ "pkgchk-cli.tests.integration" ]
+                        else
+                            [ "pkgchk-cli.tests.integration"; root ]
+
                     yield "pkgchk-cli.tests.integration", "net10.0", "FSharp.Core", ancestry
             ]
 

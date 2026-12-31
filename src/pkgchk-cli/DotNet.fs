@@ -43,16 +43,34 @@ module DotNetParsing =
                             [ index .. subtreeEnd - 1 ]
                             |> List.choose (fun nodeIndex ->
                                 let _, package = nodeArray.[nodeIndex]
-                                if String.Equals(package.packageId, targetPackageId, StringComparison.OrdinalIgnoreCase) then
+
+                                if
+                                    String.Equals(
+                                        package.packageId,
+                                        targetPackageId,
+                                        StringComparison.OrdinalIgnoreCase
+                                    )
+                                then
                                     Some package
                                 else
                                     None)
                             |> List.distinct
 
                         for package in targets do
-                            let project = { packageId = projectPath; packageVersion = "" }
+                            let project =
+                                {
+                                    packageId = projectPath
+                                    packageVersion = ""
+                                }
+
                             let rootAncestry =
-                                if String.Equals(rootPackage.packageId, package.packageId, StringComparison.OrdinalIgnoreCase) then
+                                if
+                                    String.Equals(
+                                        rootPackage.packageId,
+                                        package.packageId,
+                                        StringComparison.OrdinalIgnoreCase
+                                    )
+                                then
                                     [ project ]
                                 else
                                     [ project; rootPackage ]
@@ -69,9 +87,18 @@ module DotNetParsing =
             nodes.Clear()
 
         let projectPattern = System.Text.RegularExpressions.Regex("^Project '([^']+)'")
-        let targetPattern = System.Text.RegularExpressions.Regex("for '([^']+)'", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        let wrappedTargetPattern = System.Text.RegularExpressions.Regex("^\\s*'([^']+)'\\s*:")
-        let packagePattern = System.Text.RegularExpressions.Regex("^[\\s│]*(?:├──|└──)\\s+(.+?)(?:\\s+\\(v([^)]+)\\))?\\s*$")
+
+        let targetPattern =
+            System.Text.RegularExpressions.Regex(
+                "for '([^']+)'",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase
+            )
+
+        let wrappedTargetPattern =
+            System.Text.RegularExpressions.Regex("^\\s*'([^']+)'\\s*:")
+
+        let packagePattern =
+            System.Text.RegularExpressions.Regex("^[\\s│]*(?:├──|└──)\\s+(.+?)(?:\\s+\\(v([^)]+)\\))?\\s*$")
 
         for line in output.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries) do
             let projectMatch = projectPattern.Match(line)
@@ -81,11 +108,19 @@ module DotNetParsing =
                 frameworks.Clear()
                 projectPath <- projectMatch.Groups.[1].Value
                 let targetMatch = targetPattern.Match(line)
-                targetPackageId <- if targetMatch.Success then targetMatch.Groups.[1].Value else ""
-                inDependencyGraph <- line.Contains("has the following dependency graph(s) for", StringComparison.Ordinal)
+
+                targetPackageId <-
+                    if targetMatch.Success then
+                        targetMatch.Groups.[1].Value
+                    else
+                        ""
+
+                inDependencyGraph <-
+                    line.Contains("has the following dependency graph(s) for", StringComparison.Ordinal)
             elif inDependencyGraph then
                 let trimmed = line.Trim()
                 let wrappedTargetMatch = wrappedTargetPattern.Match(line)
+
                 if targetPackageId = "" && wrappedTargetMatch.Success then
                     targetPackageId <- wrappedTargetMatch.Groups.[1].Value
 
@@ -93,12 +128,15 @@ module DotNetParsing =
                     if nodes.Count > 0 then
                         flushNodes ()
                         frameworks.Clear()
+
                     frameworks.Add(trimmed.Substring(1, trimmed.Length - 2))
                 else
                     let packageMatch = packagePattern.Match(line)
+
                     if packageMatch.Success then
                         let markerIndex = line.IndexOfAny([| '├'; '└' |])
                         let depth = max 0 ((markerIndex - 2) / 4)
+
                         nodes.Add(
                             depth,
                             {
@@ -307,9 +345,7 @@ module DotNetArgs =
         |]
 
     let findArgs (context: ApplicationContext) =
-        sprintf "nuget why %s %s" // TODO: --force-english-output causing trouble?
-            (Io.fullPath context.options.projectPath)
-            (Seq.head context.options.includePackages)
+        sprintf "nuget why %s %s" (Io.fullPath context.options.projectPath) (Seq.head context.options.includePackages)
 
 module DotNet =
 
@@ -344,7 +380,7 @@ module DotNet =
     let find (context: ApplicationContext) =
         context.services.trace "Finding..."
 
-        let runProcParse run proc = 
+        let runProcParse run proc =
             proc
             |> run
             |> (function
@@ -352,9 +388,9 @@ module DotNet =
             | Choice1Of2 x -> x |> DotNetParsing.parsePackagePath |> Choice1Of2)
 
         DotNetArgs.findArgs context
-        |> Process.createProcess 
-        |> runProcParse (Process.run context.services.trace) 
-        
+        |> Process.createProcess
+        |> runProcParse (Process.run context.services.trace)
+
     let getErrors procResults =
         procResults
         |> Seq.map (function

@@ -239,7 +239,7 @@ type NugetLookupCommandSettings() =
 [<ExcludeFromCodeCoverage>]
 type PackageWhyCommandSettings() =
     inherit CommandSettings()
-    
+
     [<CommandArgument(0, "[PACKAGE_NAME]")>]
     [<Description("The package's name.")>]
     [<DefaultValue("")>]
@@ -265,7 +265,7 @@ type PackageWhyCommandSettings() =
     [<DefaultValue(false)>]
     member val NoBanner = false with get, set
 
-    override this.Validate (): Spectre.Console.ValidationResult = 
+    override this.Validate() : Spectre.Console.ValidationResult =
         if System.String.IsNullOrWhiteSpace(this.PackageId) then
             Spectre.Console.ValidationResult.Error("A Package ID is required.")
         else
