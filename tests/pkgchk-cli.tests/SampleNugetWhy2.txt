@@ -1,0 +1,15 @@
+Project 'TestProject.Tests.Unit' has the following dependency graph(s) for 'xunit.v3.assert':
+
+  [net10.0]
+  └── xunit.v3@4.0.4 (>= 4.0.4)
+      └── xunit.v3.mtp-v2@4.0.4 (= 4.0.4)
+          └── xunit.v3.assert@4.0.4 (= 4.0.4)
+
+Project 'TestProject' does not have a dependency on 'xunit.v3.assert'.
+Project 'TestProject.SampleBenchmarks' does not have a dependency on 'xunit.v3.assert'.
+Project 'TestProject.Tests.Integration' has the following dependency graph(s) for 'xunit.v3.assert':
+
+  [net10.0]
+  └── xunit.v3@4.0.4 (>= 4.0.4)
+      └── xunit.v3.mtp-v2@4.0.4 (= 4.0.4)
+          └── xunit.v3.assert@4.0.4 (= 4.0.4)
