@@ -221,7 +221,7 @@ module Console =
 
         table
 
-    let packageInheritenceTable (full: bool) (results: seq<PackagePath>) =
+    let packageInheritenceTable (fullPaths: bool) (results: seq<PackagePath>) =
                 
         let result =
             table ()
@@ -244,22 +244,34 @@ module Console =
                         | (true,_) -> $"{package.packageId} {package.packageVersion}" |> cyan
                         | (_,true) -> $"{package.packageId} {package.packageVersion}" |> yellow
                         | _ -> $"{package.packageId} {package.packageVersion}"
-                        
-                    match path with
-                    | h::[] -> (renderPackage h (result = []) true ) :: result 
-                    | [] -> result
-                    | h::t -> 
+
+                    match (fullPaths, path) with
+                    | (_,h::[]) -> (renderPackage h (result = []) true ) :: result 
+                    | (_,[]) -> result
+                    | (true, h::t) -> 
                         let result = renderPackage h (result = []) (t = []) :: result
                         renderPath result t
-                
-                resultsByFramework
+                    | (false,h::t) -> 
+                        let result = 
+                            if result = [] then                                
+                                renderPackage h true (t = []) :: result
+                            else    
+                                result
+                        
+                        renderPath result t
+
+                resultsByFramework                    
                     |> Seq.map (fun (framework, xs) -> 
                         let framework = hitFramework framework
                         let paths = 
-                            xs 
-                            |> Seq.collect (path >> List.rev >> renderPath [])
-                            |> String.join $"{Environment.NewLine}↳ " // TODO: these need rationalising for multiple dependency trees
-                        [| colouriseProject project; framework; paths |])                    
+                            xs |> Seq.collect (path  >> List.rev >> renderPath [])
+                                                        
+                        let paths = 
+                            if not fullPaths then Seq.distinct paths
+                            else paths
+
+                        let pathLine = paths |> String.join $"{Environment.NewLine}"
+                        [| colouriseProject project; framework; pathLine |])
                 )
         
         innerRows |> Seq.iter (fun tr -> result.AddRow tr |> ignore)

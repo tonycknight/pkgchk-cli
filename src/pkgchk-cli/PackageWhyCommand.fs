@@ -10,11 +10,11 @@ open Tk.Nuget
 type PackageWhyCommand(nuget: INugetClient) =
     inherit AsyncCommand<PackageWhyCommandSettings>()
 
-    let consoleTable (results: PackagePath list) =
+    let consoleTable (settings: PackageWhyCommandSettings) (results: PackagePath list) =
         seq {
             match results with
             | [] -> Console.noscanHeadlineTable ()
-            | hits -> hits |> Console.packageInheritenceTable false
+            | hits -> hits |> Console.packageInheritenceTable settings.FullPaths
         }
         
     let appContext (settings: PackageWhyCommandSettings) =
@@ -53,6 +53,6 @@ type PackageWhyCommand(nuget: INugetClient) =
                     | Choice2Of2 error -> 
                         CliCommands.returnError error                            
                     | Choice1Of2 results ->
-                        results |> consoleTable |> CliCommands.renderTables
+                        results |> consoleTable settings |> CliCommands.renderTables
                         CliCommands.returnCode true                            
         }

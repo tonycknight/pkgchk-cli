@@ -245,10 +245,15 @@ type PackageWhyCommandSettings() =
     [<DefaultValue("")>]
     member val PackageId = "" with get, set
 
-    [<CommandOption("-p|--project", IsHidden = false)>]
+    [<CommandOption("-p|--project")>]
     [<Description("The solution or project file to check.")>]
     [<DefaultValue("")>]
     member val ProjectPath = "" with get, set
+
+    [<CommandOption("--full")>]
+    [<Description("Show full dependency paths.")>]
+    [<DefaultValue(true)>]
+    member val FullPaths = true with get, set
 
     [<CommandOption("--trace")>]
     [<Description("Show detailed working and Nuget results.")>]
