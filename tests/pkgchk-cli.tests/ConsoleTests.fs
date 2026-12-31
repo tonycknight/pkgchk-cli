@@ -82,7 +82,7 @@ module ConsoleTests =
                 [ target; shared; second; project ]
             ]
 
-        let rendered = pkgchk.Console.renderPath true paths
+        let rendered = pkgchk.Console.renderPath paths
         let text = rendered |> pkgchk.String.joinLines
 
         text.IndexOf("FSharp.Core") |> should be (lessThan (text.IndexOf("Shared.Dependency")))

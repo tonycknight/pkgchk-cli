@@ -14,7 +14,7 @@ type PackageWhyCommand(nuget: INugetClient) =
         seq {
             match results with
             | [] -> Console.noscanHeadlineTable ()
-            | hits -> hits |> Console.packageInheritenceTable settings.FullPaths
+            | hits -> hits |> Console.packageInheritenceTable
         }
         
     let appContext (settings: PackageWhyCommandSettings) =

@@ -221,7 +221,7 @@ module Console =
 
         table
 
-    let renderPath (fullPaths: bool) (paths: PackageId list list) =
+    let renderPath (paths: PackageId list list) =
         let renderPackage (package: PackageId) isHead isTail =
             match (isHead, isTail) with
             | (true, _) -> $"{package.packageId} {package.packageVersion}" |> cyan
@@ -246,7 +246,7 @@ module Console =
                     else "├── "
                 let line = prefix + connector + renderPackage package isRoot (not hasChildren)
 
-                if fullPaths && hasChildren then
+                if hasChildren then
                     let childPrefix =
                         prefix
                         + if isRoot then ""
@@ -259,7 +259,7 @@ module Console =
 
         paths |> List.distinct |> renderLevel "" true
 
-    let packageInheritenceTable (fullPaths: bool) (results: seq<PackagePath>) =
+    let packageInheritenceTable (results: seq<PackagePath>) =
 
         let result =
             table ()
@@ -279,7 +279,7 @@ module Console =
                 resultsByFramework
                     |> Seq.map (fun (framework, xs) ->
                         let framework = hitFramework framework
-                        let paths = xs |> Seq.map path |> List.ofSeq |> renderPath fullPaths
+                        let paths = xs |> Seq.map path |> List.ofSeq |> renderPath
                         let pathLine = paths |> String.join $"{Environment.NewLine}"
                         [| colouriseProject project; framework; pathLine |])
                 )

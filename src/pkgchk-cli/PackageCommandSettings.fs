@@ -250,11 +250,6 @@ type PackageWhyCommandSettings() =
     [<DefaultValue("")>]
     member val ProjectPath = "" with get, set
 
-    [<CommandOption("--full")>]
-    [<Description("Show full dependency paths.")>]
-    [<DefaultValue(true)>]
-    member val FullPaths = true with get, set
-
     [<CommandOption("--trace")>]
     [<Description("Show detailed working and Nuget results.")>]
     [<DefaultValue(false)>]
