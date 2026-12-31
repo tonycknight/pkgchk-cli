@@ -78,6 +78,7 @@
     <Compile Include="PackageListCommand.fs" />
     <Compile Include="PackageUpgradeCommand.fs" />
     <Compile Include="NugetLookupCommand.fs" />
+    <Compile Include="PackageWhyCommand.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

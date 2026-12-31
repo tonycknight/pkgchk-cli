@@ -18,6 +18,135 @@ type DotNetScanContext =
     }
 
 module DotNetParsing =
+    let parsePackagePath (output: string) : PackagePath list =
+        let results = ResizeArray<PackagePath>()
+        let nodes = ResizeArray<int * PackageId>()
+        let frameworks = ResizeArray<string>()
+        let mutable projectPath = ""
+        let mutable targetPackageId = ""
+        let mutable inDependencyGraph = false
+
+        let flushNodes () =
+            if inDependencyGraph && frameworks.Count > 0 && nodes.Count > 0 then
+                let nodeArray = nodes.ToArray()
+
+                for index in 0 .. nodeArray.Length - 1 do
+                    let depth, rootPackage = nodeArray.[index]
+
+                    if depth = 0 then
+                        let subtreeEnd =
+                            [ index + 1 .. nodeArray.Length - 1 ]
+                            |> List.tryFind (fun childIndex -> fst nodeArray.[childIndex] = 0)
+                            |> Option.defaultValue nodeArray.Length
+
+                        let targets =
+                            [ index .. subtreeEnd - 1 ]
+                            |> List.choose (fun nodeIndex ->
+                                let _, package = nodeArray.[nodeIndex]
+
+                                if
+                                    String.Equals(
+                                        package.packageId,
+                                        targetPackageId,
+                                        StringComparison.OrdinalIgnoreCase
+                                    )
+                                then
+                                    Some package
+                                else
+                                    None)
+                            |> List.distinct
+
+                        for package in targets do
+                            let project =
+                                {
+                                    packageId = projectPath
+                                    packageVersion = ""
+                                }
+
+                            let rootAncestry =
+                                if
+                                    String.Equals(
+                                        rootPackage.packageId,
+                                        package.packageId,
+                                        StringComparison.OrdinalIgnoreCase
+                                    )
+                                then
+                                    [ project ]
+                                else
+                                    [ project; rootPackage ]
+
+                            for framework in frameworks do
+                                results.Add
+                                    {
+                                        framework = framework
+                                        projectPath = projectPath
+                                        package = package
+                                        inheritance = rootAncestry
+                                    }
+
+            nodes.Clear()
+
+        let projectPattern = System.Text.RegularExpressions.Regex("^Project '([^']+)'")
+
+        let targetPattern =
+            System.Text.RegularExpressions.Regex(
+                "for '([^']+)'",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase
+            )
+
+        let wrappedTargetPattern =
+            System.Text.RegularExpressions.Regex("^\\s*'([^']+)'\\s*:")
+
+        let packagePattern =
+            System.Text.RegularExpressions.Regex("^[\\s│]*(?:├──|└──)\\s+(.+?)(?:\\s+\\(v([^)]+)\\))?\\s*$")
+
+        for line in output.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries) do
+            let projectMatch = projectPattern.Match(line)
+
+            if projectMatch.Success then
+                flushNodes ()
+                frameworks.Clear()
+                projectPath <- projectMatch.Groups.[1].Value
+                let targetMatch = targetPattern.Match(line)
+
+                targetPackageId <-
+                    if targetMatch.Success then
+                        targetMatch.Groups.[1].Value
+                    else
+                        ""
+
+                inDependencyGraph <-
+                    line.Contains("has the following dependency graph(s) for", StringComparison.Ordinal)
+            elif inDependencyGraph then
+                let trimmed = line.Trim()
+                let wrappedTargetMatch = wrappedTargetPattern.Match(line)
+
+                if targetPackageId = "" && wrappedTargetMatch.Success then
+                    targetPackageId <- wrappedTargetMatch.Groups.[1].Value
+
+                if trimmed.StartsWith("[") && trimmed.EndsWith("]") then
+                    if nodes.Count > 0 then
+                        flushNodes ()
+                        frameworks.Clear()
+
+                    frameworks.Add(trimmed.Substring(1, trimmed.Length - 2))
+                else
+                    let packageMatch = packagePattern.Match(line)
+
+                    if packageMatch.Success then
+                        let markerIndex = line.IndexOfAny([| '├'; '└' |])
+                        let depth = max 0 ((markerIndex - 2) / 4)
+
+                        nodes.Add(
+                            depth,
+                            {
+                                packageId = packageMatch.Groups.[1].Value
+                                packageVersion = packageMatch.Groups.[2].Value
+                            }
+                        )
+
+        flushNodes ()
+        results |> List.ofSeq
 
     let parseError (parseable: string) (ex: Exception) =
         match
@@ -215,6 +344,9 @@ module DotNetArgs =
                 yield (scanOutdated projPath, DotNetParsing.parsePackageTree)
         |]
 
+    let findArgs (context: ApplicationContext) =
+        sprintf "nuget why %s %s" (Io.fullPath context.options.projectPath) (Seq.head context.options.includePackages)
+
 module DotNet =
 
     let restore (context: ApplicationContext) =
@@ -244,6 +376,20 @@ module DotNet =
             match proc |> (Process.run context.services.trace) with
             | Choice1Of2 json -> parser json
             | Choice2Of2 x -> Choice2Of2 x)
+
+    let find (context: ApplicationContext) =
+        context.services.trace "Finding..."
+
+        let runProcParse run proc =
+            proc
+            |> run
+            |> (function
+            | Choice2Of2 error -> Choice2Of2 error
+            | Choice1Of2 x -> x |> DotNetParsing.parsePackagePath |> Choice1Of2)
+
+        DotNetArgs.findArgs context
+        |> Process.createProcess
+        |> runProcParse (Process.run context.services.trace)
 
     let getErrors procResults =
         procResults

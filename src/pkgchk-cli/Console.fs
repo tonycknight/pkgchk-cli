@@ -71,15 +71,15 @@ module Console =
             | Rendering.cornflowerblue -> Rendering.lightcornflowerblue
             | _ -> Rendering.cornflowerblue
 
-        fun (hit: ScaHit) ->
+        fun framework ->
             let t = last.[""]
             let mutable colour = snd t
 
-            if String.toLower hit.framework <> fst t then
+            if String.toLower framework <> fst t then
                 colour <- switchColour colour
-                last.[""] <- (String.toLower hit.framework, colour)
+                last.[""] <- (String.toLower framework, colour)
 
-            hit.framework |> markup colour
+            framework |> markup colour
 
     let vulnerabilitySummaryTitle hits =
         match hits with
@@ -105,9 +105,9 @@ module Console =
         | ScaHitKind.Vulnerability
         | ScaHitKind.Dependency
         | ScaHitKind.DependencyTransitive ->
-            $"{hitFramework hit} {nugetLinkPkgVsn hit.packageId hit.resolvedVersion |> markup Rendering.lightcyan}"
+            $"{hitFramework hit.framework} {nugetLinkPkgVsn hit.packageId hit.resolvedVersion |> markup Rendering.lightcyan}"
         | ScaHitKind.Deprecated ->
-            $"{hitFramework hit} {nugetLinkPkgVsn hit.packageId hit.resolvedVersion |> lightcyan}"
+            $"{hitFramework hit.framework} {nugetLinkPkgVsn hit.packageId hit.resolvedVersion |> lightcyan}"
         | x -> failwith $"Unrecognised value {x}"
         |> Seq.singleton
 
@@ -220,6 +220,77 @@ module Console =
         innerTables |> Seq.iter (fun tr -> table.AddRow tr |> ignore)
 
         table
+
+    let renderPath (paths: PackageId list list) =
+        let renderPackage (package: PackageId) isHead isTail =
+            match (isHead, isTail) with
+            | (true, _) -> $"{package.packageId} {package.packageVersion}" |> cyan
+            | (_, true) -> $"{package.packageId} {package.packageVersion}" |> yellow
+            | _ -> $"{package.packageId} {package.packageVersion}"
+
+        let rec renderLevel prefix isRoot (paths: PackageId list list) =
+            let packages = paths |> List.choose List.tryHead |> List.distinct
+
+            packages
+            |> List.mapi (fun index package ->
+                let isLastSibling = index = packages.Length - 1
+
+                let matchingPaths =
+                    paths
+                    |> List.choose (function
+                        | head :: tail when head = package -> Some tail
+                        | _ -> None)
+
+                let hasChildren = matchingPaths |> List.exists (List.isEmpty >> not)
+
+                let connector =
+                    if isRoot then ""
+                    elif isLastSibling then "└── "
+                    else "├── "
+
+                let line = prefix + connector + renderPackage package isRoot (not hasChildren)
+
+                if hasChildren then
+                    let childPrefix =
+                        prefix
+                        + if isRoot then ""
+                          elif isLastSibling then "    "
+                          else "│   "
+
+                    line :: renderLevel childPrefix false matchingPaths
+                else
+                    [ line ])
+            |> List.concat
+
+        paths |> List.distinct |> renderLevel "" true
+
+    let packageInheritenceTable (results: seq<PackagePath>) =
+
+        let result =
+            table ()
+            |> tableColumn "Project"
+            |> tableColumn "Framework"
+            |> tableColumn "Package"
+
+        let innerRows =
+            results
+            |> Seq.groupBy (fun x -> x.projectPath)
+            |> Seq.collect (fun (project, results) ->
+
+                let resultsByFramework = results |> Seq.groupBy (fun x -> x.framework)
+
+                let path (p: PackagePath) = p.package :: List.rev p.inheritance
+
+                resultsByFramework
+                |> Seq.map (fun (framework, xs) ->
+                    let framework = hitFramework framework
+                    let paths = xs |> Seq.map path |> List.ofSeq |> renderPath
+                    let pathLine = paths |> String.join $"{Environment.NewLine}"
+                    [| colouriseProject project; framework; pathLine |]))
+
+        innerRows |> Seq.iter (fun tr -> result.AddRow tr |> ignore)
+
+        result
 
     let vulnerabilityHeadlineTable hits =
         let table = table () |> tableColumn ""
